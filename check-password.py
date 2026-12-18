@@ -17,6 +17,7 @@ Last Update:   2026-12-17
 import getpass
 import string
 import os
+import sys
 
 def get_password():
     """
@@ -39,6 +40,10 @@ def is_password_leaked(password, wordlist_path):
     Returns:
         bool: True if the password is found in the wordlist.
     """
+    if not os.path.isfile(wordlist_path):
+        print(f"[ERROR] Wordlist not found: {wordlist_path}")
+        sys.exit(1)
+
     with open(wordlist_path, "r", encoding="utf-8", errors="ignore") as f:
         for line in f:
             if line.strip() == password:
