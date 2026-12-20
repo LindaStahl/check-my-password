@@ -10,26 +10,67 @@ requirements (length, letters, digits, special characters).
 The password is NEVER saved to disk or logged anywhere - it only
 exists in memory while the script runs.
 
+Flags:
+    --version       Show the script's version number and exit.
+    --wordlist PATH Path to the leaked-password wordlist file to use.
+    -h, --help      Show usage information (built in automatically).
+
 Author:        Linda Stahl
 Last Update:   2026-12-20
 """
 
+import argparse
 import getpass
 import string
 import os
 import sys
 import platform
 
+VERSION = "1.0.0"
 MIN_PYTHON_VERSION = (3, 8)
 
 
-def check_environment():
+def parse_arguments():
+    """
+    Parses command-line flags. Supports --version to show the script's
+    version, --wordlist to override the wordlist path, and --help
+    (built in automatically by argparse) to show usage information.
+
+    Returns:
+        argparse.Namespace: the parsed arguments.
+    """
+    parser = argparse.ArgumentParser(
+        description="Checks whether a password has been leaked and whether it meets strength requirements."
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"check-password.py {VERSION}",
+        help="Show the script's version number and exit."
+    )
+    parser.add_argument(
+        "--wordlist",
+        type=str,
+        default=None,
+        help="Path to the leaked-password wordlist file to check against."
+    )
+
+    return parser.parse_args()
+
+
+def check_environment(override_path=None):
     """
     Verifies that the script is running in a usable environment:
     OS, Python version (dependency), required permissions, and the
-    wordlist path (optionally overridden via an environment variable).
+    wordlist path (resolved from --wordlist, then the WORDLIST_PATH
+    environment variable, then a default path).
     Exits with a clear message and a non-zero exit code if something
     is wrong, instead of letting the script crash uncontrolled later.
+
+    Args:
+        override_path (str or None): a wordlist path passed via the
+            --wordlist flag, taking priority over the environment
+            variable and default path if provided.
 
     Returns:
         str: the resolved path to the wordlist file to use.
@@ -55,10 +96,9 @@ def check_environment():
         sys.exit(1)
     print(f"[*] Python version: {platform.python_version()}")
 
-    # --- Environment variable / path ---
-    # Allows overriding the wordlist location without editing this file,
-    # e.g. in PowerShell: $env:WORDLIST_PATH = "C:\path\to\list.txt"
-    wordlist_path = os.environ.get("WORDLIST_PATH", DEFAULT_WORDLIST_PATH)
+    # --- Path resolution: --wordlist flag > WORDLIST_PATH env var > default ---
+    wordlist_path = override_path or os.environ.get("WORDLIST_PATH", DEFAULT_WORDLIST_PATH)
+    print(f"[*] Wordlist path: {wordlist_path}")
 
     if not os.path.exists(wordlist_path):
         print(f"[!] ERROR: Wordlist file not found: {wordlist_path}")
@@ -130,16 +170,18 @@ def is_password_strong(password):
 
 def main():
     """
-    Main function: verifies the environment, asks for a password,
-    rejects empty input, checks it against the leak wordlist, then
-    checks strength if no leak was found, and prints the appropriate
-    result message.
+    Main function: parses CLI flags, verifies the environment, asks
+    for a password, rejects empty input, checks it against the leak
+    wordlist, then checks strength if no leak was found, and prints
+    the appropriate result message.
     """
+    args = parse_arguments()
+
     print("-" * 60)
     print("Password Check")
     print("-" * 60)
 
-    wordlist_path = check_environment()
+    wordlist_path = check_environment(override_path=args.wordlist)
 
     password = get_password()
 
@@ -171,8 +213,8 @@ def main():
     print("-" * 60)
 
 
-# Default path to Crackstation's list of leaked passwords
-# Can be overridden with the WORDLIST_PATH environment variable
+# Default path to Crackstation's list of leaked passwords.
+# Can be overridden with --wordlist or the WORDLIST_PATH environment variable.
 DEFAULT_WORDLIST_PATH = os.path.join(os.path.expanduser("~"), "Desktop", "realhuman_phill.txt")
 # Minimum allowed length according to the password policy
 MIN_LENGTH = 12
