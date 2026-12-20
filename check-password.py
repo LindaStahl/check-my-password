@@ -11,13 +11,28 @@ The password is NEVER saved to disk or logged anywhere - it only
 exists in memory while the script runs.
 
 Author:        Linda Stahl
-Last Update:   2026-12-17
+Last Update:   2026-12-20
 """
 
 import getpass
 import string
 import os
 import sys
+
+
+def check_environment():
+    """
+    Verifies that the required wordlist file exists before the script
+    does anything else. Exits with a clear error message and a
+    non-zero exit code if the file is missing, instead of letting the
+    script crash later with an unclear error or traceback.
+    """
+    if not os.path.isfile(WORDLIST_PATH):
+        print("-" * 60)
+        print(f"[ERROR] Wordlist not found: {WORDLIST_PATH}")
+        print("[ERROR] Please check the WORDLIST_PATH variable in the script.")
+        print("-" * 60)
+        sys.exit(1)
 
 def get_password():
     """
@@ -27,6 +42,7 @@ def get_password():
         str: the password the user typed.
     """
     return getpass.getpass("Write your password: ")
+
 
 def is_password_leaked(password, wordlist_path):
     """
@@ -40,15 +56,12 @@ def is_password_leaked(password, wordlist_path):
     Returns:
         bool: True if the password is found in the wordlist.
     """
-    if not os.path.isfile(wordlist_path):
-        print(f"[ERROR] Wordlist not found: {wordlist_path}")
-        sys.exit(1)
-
     with open(wordlist_path, "r", encoding="utf-8", errors="ignore") as f:
         for line in f:
             if line.strip() == password:
                 return True
     return False
+
 
 def is_password_strong(password):
     """
@@ -72,15 +85,24 @@ def is_password_strong(password):
 
 def main():
     """
-    Main function: asks for a password, checks it against the leak
-    wordlist first, then checks strength if no leak was found, and
-    prints the appropriate result message.
+    Main function: verifies the environment, asks for a password,
+    rejects empty input, checks it against the leak wordlist, then
+    checks strength if no leak was found, and prints the appropriate
+    result message.
     """
     print("-" * 60)
     print("Password Check")
     print("-" * 60)
 
+    check_environment()
+
     password = get_password()
+
+    if password == "":
+        print("-" * 60)
+        print("[ERROR] No password was entered.")
+        print("-" * 60)
+        sys.exit(1)
 
     print("[*] Checking if the password is leaked...")
     if is_password_leaked(password, WORDLIST_PATH):
