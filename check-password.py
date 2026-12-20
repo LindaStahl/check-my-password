@@ -18,21 +18,62 @@ import getpass
 import string
 import os
 import sys
+import platform
+
+MIN_PYTHON_VERSION = (3, 8)
 
 
 def check_environment():
     """
-    Verifies that the required wordlist file exists before the script
-    does anything else. Exits with a clear error message and a
-    non-zero exit code if the file is missing, instead of letting the
-    script crash later with an unclear error or traceback.
+    Verifies that the script is running in a usable environment:
+    OS, Python version (dependency), required permissions, and the
+    wordlist path (optionally overridden via an environment variable).
+    Exits with a clear message and a non-zero exit code if something
+    is wrong, instead of letting the script crash uncontrolled later.
+
+    Returns:
+        str: the resolved path to the wordlist file to use.
     """
-    if not os.path.isfile(WORDLIST_PATH):
-        print("-" * 60)
-        print(f"[ERROR] Wordlist not found: {WORDLIST_PATH}")
-        print("[ERROR] Please check the WORDLIST_PATH variable in the script.")
-        print("-" * 60)
+    print("-" * 60)
+    print("Environment Check")
+    print("-" * 60)
+
+    # --- OS ---
+    system = platform.system()
+    if system in ("Windows", "Linux", "Darwin"):
+        print(f"[*] OS detected: {system}")
+    else:
+        print(f"[!] Unknown operating system: {system}")
+        print("[!] This script has not been tested on this system. Aborting.")
         sys.exit(1)
+
+    # --- Dependencies (Python version) ---
+    current_version = sys.version_info[:2]
+    if current_version < MIN_PYTHON_VERSION:
+        print(f"[!] Python {MIN_PYTHON_VERSION[0]}.{MIN_PYTHON_VERSION[1]}+ is required.")
+        print(f"[!] You are running Python {platform.python_version()}.")
+        sys.exit(1)
+    print(f"[*] Python version: {platform.python_version()}")
+
+    # --- Environment variable / path ---
+    # Allows overriding the wordlist location without editing this file,
+    # e.g. in PowerShell: $env:WORDLIST_PATH = "C:\path\to\list.txt"
+    wordlist_path = os.environ.get("WORDLIST_PATH", DEFAULT_WORDLIST_PATH)
+
+    if not os.path.exists(wordlist_path):
+        print(f"[!] ERROR: Wordlist file not found: {wordlist_path}")
+        sys.exit(1)
+
+    # --- Permissions ---
+    if not os.access(wordlist_path, os.R_OK):
+        print(f"[!] ERROR: No read permission for: {wordlist_path}")
+        sys.exit(1)
+
+    print("[OK] Environment is correctly configured.")
+    print("-" * 60)
+
+    return wordlist_path
+
 
 def get_password():
     """
@@ -51,16 +92,20 @@ def is_password_leaked(password, wordlist_path):
 
     Args:
         password (str): the password to check.
-        wordlist_path (str): path to the wordlist file (e.g. rockyou.txt).
+        wordlist_path (str): path to the wordlist file.
 
     Returns:
         bool: True if the password is found in the wordlist.
     """
-    with open(wordlist_path, "r", encoding="utf-8", errors="ignore") as f:
-        for line in f:
-            if line.strip() == password:
-                return True
-    return False
+    try:
+        with open(wordlist_path, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                if line.strip() == password:
+                    return True
+        return False
+    except OSError as e:
+        print(f"[!] ERROR: Could not read wordlist file: {e}")
+        sys.exit(1)
 
 
 def is_password_strong(password):
@@ -94,7 +139,7 @@ def main():
     print("Password Check")
     print("-" * 60)
 
-    check_environment()
+    wordlist_path = check_environment()
 
     password = get_password()
 
@@ -105,7 +150,7 @@ def main():
         sys.exit(1)
 
     print("[*] Checking if the password is leaked...")
-    if is_password_leaked(password, WORDLIST_PATH):
+    if is_password_leaked(password, wordlist_path):
         print("-" * 60)
         print("[!] Your password is leaked. Please change it!")
         print("-" * 60)
@@ -126,8 +171,9 @@ def main():
     print("-" * 60)
 
 
-# Path to Crackstations list of leaked passwords
-WORDLIST_PATH = os.path.join(os.path.expanduser("~"), "Desktop", "realhuman_phill.txt")
+# Default path to Crackstation's list of leaked passwords
+# Can be overridden with the WORDLIST_PATH environment variable
+DEFAULT_WORDLIST_PATH = os.path.join(os.path.expanduser("~"), "Desktop", "realhuman_phill.txt")
 # Minimum allowed length according to the password policy
 MIN_LENGTH = 12
 
