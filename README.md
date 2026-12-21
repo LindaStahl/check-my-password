@@ -1,3 +1,4 @@
+# Test permission
 # check-my-password
 
 A password checker that verifies whether a password has appeared in a
