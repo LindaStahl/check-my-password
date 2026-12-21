@@ -1,47 +1,125 @@
-# Test permission
 # check-my-password
 
-A password checker that verifies whether a password has appeared in a
-known data breach (checked locally against a leaked-password wordlist (Crackstation)
-and whether it meets basic strength requirements — without ever saving
-or logging the password anywhere.
+`check-password.py` is a fully offline, first-line checker for leaked and weak passwords. It scans a local leaked-password wordlist and then applies a basic strength policy, while keeping the entered password in memory only.
 
-## Requirements
+## Purpose & Goals
 
-- Python 3
-- A leaked-password wordlist file, e.g. `realhuman_phill.txt` from
-  CrackStation (or any similar plaintext password list, one password
-  per line)
+The script automates two checks that people often avoid because online "password checkers" require sending the secret to someone else:
 
-## Installation
+- **Leak check:** compares the entered password line by line against a wordlist you supply locally.
+- **Strength check:** verifies at least 12 characters, at least one letter, one digit, and one special character (Python `string.punctuation`).
 
-1. Clone this repository:
+It is built for privacy-minded users who want a quick, trustworthy local check without transmitting, storing, or logging the password. Leaked-password wordlists are never bundled with this repository.
 
+### Security and privacy
+
+- Passwords are read with `getpass.getpass()`, so input is not echoed to the terminal.
+- Passwords are never printed, logged, or written to disk; only non-secret status messages and the result are shown.
+- The tool makes no network requests and works entirely offline.
+- The wordlist path and read permissions are validated before the file is opened.
+
+## Logic Flowchart
+
+```mermaid
+flowchart TD
+    A["Run python check-password.py"] --> B{"--help or --version passed?"}
+    B -- "yes" --> C["Print help/version"]
+    C --> Z0["Exit 0"]
+    B -- "no" --> D["Environment checks"]
+    D --> E{"OS is Windows, Linux, or Darwin?"}
+    E -- "no" --> X1["Unsupported OS message"]
+    X1 --> Z1["Exit 1"]
+    E -- "yes" --> F{"Python 3.8 or newer?"}
+    F -- "no" --> X2["Version requirement message"]
+    X2 --> Z1
+    F -- "yes" --> G["Resolve wordlist: flag, then env var, then default"]
+    G --> H{"File exists and is readable?"}
+    H -- "no" --> X3["Path/permission error"]
+    X3 --> Z1
+    H -- "yes" --> I["Prompt with getpass, no echo"]
+    I --> J{"Empty password?"}
+    J -- "yes" --> X4["No password entered"]
+    X4 --> Z1
+    J -- "no" --> K["Scan wordlist line by line"]
+    K --> L{"Wordlist read error?"}
+    L -- "yes" --> X5["Print read error"]
+    X5 --> Z1
+    L -- "no" --> M{"Found in wordlist?"}
+    M -- "yes" --> N["Output: leaked, change it"]
+    N --> Z0
+    M -- "no" --> O{"Strength policy met?"}
+    O -- "no" --> P["Output: not strong enough"]
+    P --> Z0
+    O -- "yes" --> Q["Output: secure"]
+    Q --> Z0
+```
+
+Error paths exit `1`. Help, version, and all three completed result paths exit `0`.
+
+## System Requirements, Installation & Usage
+
+### Requirements
+
+- Python **3.8+** (standard library only; no `pip install` needed).
+- Windows, Linux, or macOS (`Darwin`).
+- A plaintext leaked-password wordlist, one password per line, readable by the current user. The default path currently points to `~/Desktop/realhuman_phill.txt` (`%USERPROFILE%\Desktop\realhuman_phill.txt` on Windows).
+
+### Installation
+
+```bash
 git clone https://github.com/LindaStahl/check-my-password.git
 cd check-my-password
+```
 
-2. Download or copy a password wordlist file to your own computer
-   (e.g. to your Desktop). This file is **not** included in the repo,
-   since it's large and contains leaked credential data that shouldn't
-   be redistributed through Git.
-   The script has been tested with the torrent (684 MiB) downloaded from https://crackstation.net/crackstation-wordlist-password-cracking-dictionary.htm
-3. Open `check-password.py` and update the `WORDLIST_PATH` variable
-   near the bottom of the file so it points to wherever you saved your
-   wordlist file.
+Supply your own wordlist (for example, a local CrackStation list). Do not add wordlist files to Git.
+The default path only works if that file is saved directly on your Desktop as `realhuman_phill.txt`. If you save it in another directory, change the path with `--wordlist` or `WORDLIST_PATH` accordingly.
 
-## How to run
+### Usage
 
-python check-password.py
+PowerShell:
 
-The script will ask you to type a password (your input will not be
-shown on screen). It will then tell you one of three things:
+```powershell
+# Use the default path only if the wordlist is on your Desktop as realhuman_phill.txt
+python .\check-password.py
 
-- Your password was found in the wordlist → **leaked**, change it
-- Your password wasn't found, but doesn't meet the strength policy
-  (minimum 12 characters, letters, digits, and special characters)
-  → **weak**, change it
-- Your password wasn't found and meets the strength policy → **safe**
+# Override the path for this run
+python .\check-password.py --wordlist "$env:USERPROFILE\Desktop\my-wordlist.txt"
 
-## Status
+# Set the path for the session
+$env:WORDLIST_PATH = "$env:USERPROFILE\Desktop\my-wordlist.txt"
+python .\check-password.py
+```
 
-Work in progress — MVP under development.
+macOS / Linux:
+
+```bash
+# Use the default path only if the wordlist is on your Desktop as realhuman_phill.txt
+python3 check-password.py
+
+# Override the path for this run
+python3 check-password.py --wordlist "$HOME/Desktop/my-wordlist.txt"
+
+# Set the path for the session
+export WORDLIST_PATH="$HOME/Desktop/my-wordlist.txt"
+python3 check-password.py
+```
+
+When prompted, enter only a dummy test value such as `Example!Passphrase123`; never enter a real password you still use. The prompt is `Write your password: ` and the text is hidden.
+
+## Flags & Options
+
+| Option | Behavior | Exit code |
+| --- | --- | --- |
+| `-h`, `--help` | Show usage information and exit; no wordlist needed. | `0` |
+| `--version` | Print `check-password.py 1.0.0` and exit; no wordlist needed. | `0` |
+| `--wordlist PATH` | Use `PATH` instead of `WORDLIST_PATH` or the default path. Takes highest precedence and is validated before reading. | `0` when the check completes; `1` if the file is missing, unreadable, or fails during reading. |
+
+With no flags, the script performs the interactive check described above.
+
+Non-zero (`1`) results also occur for an unsupported OS, Python older than 3.8, or an empty password. Leaked, weak, and secure results all print their message and exit `0`.
+
+## Demo (Screenshot / Recording)
+
+![Demo](docs/demo.png)
+
+Replace the placeholder above with a screenshot or terminal recording that shows a run using a dummy password and a local wordlist.
