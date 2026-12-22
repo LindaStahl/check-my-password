@@ -35,6 +35,27 @@ class PasswordTests(unittest.TestCase):
         finally:
             os.remove(path)
 
+    def test_progress_indicator(self):
+        class FakeTTY(io.StringIO):
+            def isatty(self):
+                return True
+
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False) as f:
+            f.write("one\ntwo\nthree\n")
+            path = f.name
+        out = FakeTTY()
+        original_interval = check_password.PROGRESS_INTERVAL
+        check_password.PROGRESS_INTERVAL = 2
+        try:
+            with contextlib.redirect_stdout(out):
+                found = check_password.is_password_leaked("missing", path)
+        finally:
+            check_password.PROGRESS_INTERVAL = original_interval
+            os.remove(path)
+
+        self.assertFalse(found)
+        self.assertIn("2 lines checked", out.getvalue())
+
     def test_result_box(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
