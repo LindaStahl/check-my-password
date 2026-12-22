@@ -125,6 +125,25 @@ def get_password():
     return getpass.getpass("Write your password: ")  # Prompts for a hidden password and returns it
 
 
+PROGRESS_INTERVAL = 100000  # How many wordlist lines to check between progress updates
+
+
+def show_progress(lines_checked, stream=None):
+    """Shows how many wordlist lines have been checked in interactive terminals."""
+    stream = sys.stdout if stream is None else stream
+    if hasattr(stream, "isatty") and stream.isatty():  # Avoids progress text in piped output
+        stream.write(f"\r[*] Searching wordlist... {lines_checked} lines checked")
+        stream.flush()  # Makes the update visible right away
+
+
+def clear_progress(stream=None):
+    """Clears the progress line in interactive terminals."""
+    stream = sys.stdout if stream is None else stream
+    if hasattr(stream, "isatty") and stream.isatty():  # Only clears text that was shown
+        stream.write("\r" + " " * 60 + "\r")
+        stream.flush()
+
+
 def is_password_leaked(password, wordlist_path):
     """
     Checks whether the password appears in a known leaked password
@@ -139,11 +158,18 @@ def is_password_leaked(password, wordlist_path):
     """
     try:  # Catches errors while opening or reading the file
         with open(wordlist_path, "r", encoding="utf-8", errors="ignore") as f:  # Opens the wordlist as text
+            lines_checked = 0  # Counts how many lines have been checked
             for line in f:  # Reads the file one line at a time
+                lines_checked += 1  # Updates the line count
+                if lines_checked % PROGRESS_INTERVAL == 0:  # Updates only now and then to stay fast
+                    show_progress(lines_checked)
                 if line.strip() == password:  # Compares the cleaned line with the password
+                    clear_progress()  # Removes the progress line before the result
                     return True  # Stops and reports that the password is leaked
+        clear_progress()  # Removes the progress line after the search finishes
         return False  # Reports that the password was not found
     except OSError as e:  # Catches file reading errors
+        clear_progress()  # Removes the progress line before showing the error
         print(f"[!] ERROR: Could not read wordlist file: {e}")  # Shows the read error
         sys.exit(1)  # Stops the script with an error code
 

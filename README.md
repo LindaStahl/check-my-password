@@ -108,6 +108,8 @@ When prompted, enter only a dummy test value such as `Example!Passphrase123`; ne
 
 In interactive terminals the result is color coded: green for safe, yellow for weak, and red for leaked. When output is redirected or `NO_COLOR` is set, the result is shown as plain text without ANSI codes.
 
+While scanning the wordlist, interactive terminals also show a running count of checked lines that updates every 100,000 lines, so long searches do not look frozen.
+
 ## Flags & Options
 
 | Option | Behavior | Exit code |
