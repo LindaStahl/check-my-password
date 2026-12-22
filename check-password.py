@@ -168,21 +168,47 @@ def is_password_strong(password):
     return long_enough and has_letter and has_digit and has_special  # True only if every rule passes
 
 
-def print_result_summary(status, message):
+RESULT_COLORS = {  # ANSI color codes for each result status
+    "SAFE": "\033[32m",  # Green
+    "WEAK": "\033[33m",  # Yellow
+    "LEAKED": "\033[31m",  # Red
+}
+RESET_COLOR = "\033[0m"  # Restores the terminal's default color
+
+
+def supports_color(stream=None):
+    """Returns True when ANSI colors should be used on the given stream."""
+    stream = sys.stdout if stream is None else stream
+    if os.environ.get("NO_COLOR") is not None:  # Respects the NO_COLOR convention
+        return False
+    if os.environ.get("TERM") == "dumb":  # Avoids codes on dumb terminals
+        return False
+    return hasattr(stream, "isatty") and stream.isatty()  # Only color interactive terminals
+
+
+def print_result_summary(status, message, use_color=None):
     """
-    Prints the final result in a simple box.
+    Prints the final result in a simple box, colored by status when supported.
 
     Args:
         status (str): result label such as "SAFE", "WEAK", or "LEAKED".
         message (str): one-line explanation for the user.
+        use_color (bool or None): force color on or off; auto-detect if None.
     """
     lines = [f"Result: {status}", message]  # Builds the two lines shown inside the box
     width = max(len(line) for line in lines) + 2  # Finds the widest line plus padding
     border = "+" + "-" * (width + 2) + "+"  # Builds the top and bottom border
 
+    if use_color is None:  # Auto-detects color support when not forced
+        use_color = supports_color()
+    color = RESULT_COLORS.get(status) if use_color else None  # Picks the status color, if any
+
     print(border)  # Prints the top border
     for line in lines:  # Goes through each line of the result
-        print("| " + line.ljust(width) + " |")  # Prints the line padded to the box width
+        padded = line.ljust(width)  # Pads plain text so color codes do not affect alignment
+        if color:  # Wraps the text in ANSI codes only when color is enabled
+            padded = f"{color}{padded}{RESET_COLOR}"
+        print("| " + padded + " |")  # Prints the line padded to the box width
     print(border)  # Prints the bottom border
 
 
