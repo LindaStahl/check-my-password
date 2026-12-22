@@ -47,6 +47,29 @@ class PasswordTests(unittest.TestCase):
         self.assertTrue(lines[0].startswith("+"))
         self.assertIn("Result: SAFE", lines[1])
         self.assertIn("No leaks found.", lines[2])
+        self.assertNotIn("\033[", out.getvalue())
+
+    def test_result_box_colors(self):
+        expected = {
+            "SAFE": "\033[32m",
+            "WEAK": "\033[33m",
+            "LEAKED": "\033[31m",
+        }
+        for status, code in expected.items():
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                check_password.print_result_summary(status, "Message.", use_color=True)
+            value = out.getvalue()
+            self.assertIn(code, value)
+            self.assertNotIn(code, value.splitlines()[0])
+            self.assertNotIn(code, value.splitlines()[3])
+            for line in value.splitlines()[1:3]:
+                self.assertIn(code, line)
+                plain = line.replace(code, "").replace("\033[0m", "")
+                self.assertTrue(plain.startswith("| ") and plain.endswith(" |"))
+            border_plain = value.splitlines()[0]
+            inner_plain = value.splitlines()[1].replace(code, "").replace("\033[0m", "")
+            self.assertEqual(len(border_plain), len(inner_plain))
 
 
 if __name__ == "__main__":

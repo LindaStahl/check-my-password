@@ -106,6 +106,8 @@ python3 check-password.py
 
 When prompted, enter only a dummy test value such as `Example!Passphrase123`; never enter a real password you still use. The prompt is `Write your password: ` and the text is hidden.
 
+In interactive terminals the result is color coded: green for safe, yellow for weak, and red for leaked. When output is redirected or `NO_COLOR` is set, the result is shown as plain text without ANSI codes.
+
 ## Flags & Options
 
 | Option | Behavior | Exit code |
