@@ -5,8 +5,8 @@ Rules for all work in this repository.
 ## General
 
 - All code and documentation must be in English.
-- Keep comments minimal: explain *why*, never *what*.
-- Commits and pull requests created with AI assistance must include the line `Assisted-by: OpenCode (big-pickle)` in the commit message and the `ai-assisted` label on the PR.
+- Keep comments minimal: explain _why_, never _what_.
+- Commits and pull requests created with AI assistance must include the line `Assisted-by: OpenCode (DeepSeek V4.1 Flash 1214 Free)` in the commit message and the `ai-assisted` label on the PR.
 - If a skill contradicts these rules, AGENTS.md always wins.
 
 ## Coding rules
