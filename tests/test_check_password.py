@@ -6,6 +6,7 @@ import io
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -65,6 +66,66 @@ class PasswordTests(unittest.TestCase):
 
         self.assertEqual(raised.exception.code, 1)
         self.assertIn("not a file", out.getvalue())
+
+    def test_wordlist_flag_overrides_environment_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            flag_path = os.path.join(directory, "flag.txt")
+            env_path = os.path.join(directory, "env.txt")
+            for path in (flag_path, env_path):
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write("x\n")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                with mock.patch.dict(os.environ, {"WORDLIST_PATH": env_path}):
+                    resolved = check_password.check_environment(override_path=flag_path)
+
+        self.assertEqual(resolved, flag_path)
+
+    def test_empty_wordlist_override_fails_instead_of_falling_back(self):
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False) as f:
+            f.write("x\n")
+            env_path = f.name
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                with mock.patch.dict(os.environ, {"WORDLIST_PATH": env_path}):
+                    with self.assertRaises(SystemExit) as raised:
+                        check_password.check_environment(override_path="")
+        finally:
+            os.remove(env_path)
+
+        self.assertEqual(raised.exception.code, 1)
+        self.assertIn("not found", out.getvalue())
+
+    def test_wordlist_path_expands_user_home(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with open(os.path.join(directory, "list.txt"), "w", encoding="utf-8") as f:
+                f.write("x\n")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                with mock.patch.dict(
+                    os.environ, {"HOME": directory, "USERPROFILE": directory}
+                ):
+                    resolved = check_password.check_environment(
+                        override_path=os.path.join("~", "list.txt")
+                    )
+
+        self.assertEqual(
+            resolved, os.path.join(directory, "list.txt")
+        )
+
+    def test_leaked_password_matches_bom_crlf_and_spaces(self):
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8-sig", newline="", delete=False
+        ) as f:
+            f.write(" first-line \r\nsecond line\n")
+            path = f.name
+        try:
+            self.assertTrue(check_password.is_password_leaked(" first-line ", path))
+            self.assertTrue(check_password.is_password_leaked("second line", path))
+            self.assertFalse(check_password.is_password_leaked("first-line", path))
+        finally:
+            os.remove(path)
 
     def test_result_box(self):
         out = io.StringIO()
