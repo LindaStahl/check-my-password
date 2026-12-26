@@ -16,7 +16,8 @@ It is built for privacy-minded users who want a quick, trustworthy local check w
 - Passwords are read with `getpass.getpass()`, so input is not echoed to the terminal.
 - Passwords are never printed, logged, or written to disk; only non-secret status messages and the result are shown.
 - The tool makes no network requests and works entirely offline.
-- The wordlist path and read permissions are validated before the file is opened.
+- The wordlist path is resolved and validated before the password prompt: it must exist, be a regular file (not a directory), and be readable before it is opened.
+- Wordlist entries are matched exactly, preserving spaces. A leading UTF-8 BOM and Windows (`CRLF`) or Unix (`LF`) line endings are ignored.
 
 ## Logic Flowchart
 
@@ -32,15 +33,21 @@ flowchart TD
     E -- "yes" --> F{"Python 3.8 or newer?"}
     F -- "no" --> X2["Version requirement message"]
     X2 --> Z1
-    F -- "yes" --> G["Resolve wordlist: flag, then env var, then default"]
-    G --> H{"File exists and is readable?"}
-    H -- "no" --> X3["Path/permission error"]
+    F -- "yes" --> G["Resolve wordlist: --wordlist, then WORDLIST_PATH, then default; expand ~"]
+    G --> H{"File exists?"}
+    H -- "no" --> X3["File not found error"]
+    H -- "yes" --> H2{"Is a regular file?"}
+    H2 -- "no" --> X6["Path is not a file error"]
+    H2 -- "yes" --> H3{"Readable?"}
+    H3 -- "no" --> X7["Permission error"]
     X3 --> Z1
-    H -- "yes" --> I["Prompt with getpass, no echo"]
+    X6 --> Z1
+    X7 --> Z1
+    H3 -- "yes" --> I["Prompt with getpass, no echo"]
     I --> J{"Empty password?"}
     J -- "yes" --> X4["No password entered"]
     X4 --> Z1
-    J -- "no" --> K["Scan wordlist line by line"]
+    J -- "no" --> K["Scan wordlist line by line (exact match, ignore BOM/CRLF)"]
     K --> L{"Wordlist read error?"}
     L -- "yes" --> X5["Print read error"]
     X5 --> Z1
@@ -54,7 +61,7 @@ flowchart TD
     Q --> Z0
 ```
 
-Error paths exit `1`. Help, version, and all three completed result paths exit `0`.
+Error paths exit `1`, and invalid CLI usage (such as an unknown flag or a missing option value) exits `2`. Help, version, and all three completed result paths exit `0`.
 
 ## System Requirements, Installation & Usage
 
@@ -72,7 +79,7 @@ cd check-my-password
 ```
 
 Supply your own wordlist (for example, a local CrackStation list). Do not add wordlist files to Git.
-The default path only works if that file is saved directly on your Desktop as `realhuman_phill.txt`. If you save it in another directory, change the path with `--wordlist` or `WORDLIST_PATH` accordingly.
+The default path only works if that file is saved directly on your Desktop as `realhuman_phill.txt`. If you save it in another directory, change the path with `--wordlist` or `WORDLIST_PATH` accordingly. The path must point to an existing, readable regular file; `~` is expanded automatically.
 
 ### Usage
 
@@ -106,9 +113,9 @@ python3 check-password.py
 
 When prompted, enter only a dummy test value such as `Example!Passphrase123`; never enter a real password you still use. The prompt is `Write your password: ` and the text is hidden.
 
-In interactive terminals the result is color coded: green for safe, yellow for weak, and red for leaked. When output is redirected or `NO_COLOR` is set, the result is shown as plain text without ANSI codes.
+In interactive terminals the result is color coded: green for safe, yellow for weak, and red for leaked. When output is redirected, `NO_COLOR` is set, or `TERM=dumb`, the result is shown as plain text without ANSI codes.
 
-While scanning the wordlist, interactive terminals also show a running count of checked lines that updates every 100,000 lines, so long searches do not look frozen.
+While scanning the wordlist, interactive terminals also show a running count of checked lines that updates every 100,000 lines, so long searches do not look frozen. Progress output is omitted when output is redirected. Entries are compared with exact, case-sensitive matching; a leading UTF-8 BOM and `CRLF`/`LF` line endings are ignored, while spaces are preserved.
 
 ## Flags & Options
 
@@ -116,7 +123,7 @@ While scanning the wordlist, interactive terminals also show a running count of 
 | --- | --- | --- |
 | `-h`, `--help` | Show usage information and exit; no wordlist needed. | `0` |
 | `--version` | Print `check-password.py 1.0.0` and exit; no wordlist needed. | `0` |
-| `--wordlist PATH` | Use `PATH` instead of `WORDLIST_PATH` or the default path. Takes highest precedence and is validated before reading. | `0` when the check completes; `1` if the file is missing, unreadable, or fails during reading. |
+| `--wordlist PATH` | Use `PATH` instead of `WORDLIST_PATH` or the default path. Takes highest precedence and is resolved and validated before prompting; `~` is expanded, and an empty value fails instead of falling back. | `0` when the check completes; `1` if the path is empty, missing, not a regular file, unreadable, or fails during reading. |
 
 | `--help` | `--version` |
 | --- | --- |
@@ -126,7 +133,7 @@ While scanning the wordlist, interactive terminals also show a running count of 
 
 With no flags, the script performs the interactive check described above.
 
-Non-zero (`1`) results also occur for an unsupported OS, Python older than 3.8, or an empty password. Leaked, weak, and secure results all print their message and exit `0`.
+Non-zero (`1`) results also occur for an unsupported OS, Python older than 3.8, an invalid wordlist path, or an empty password. Invalid CLI arguments exit `2`. Leaked, weak, and secure results all print their message and exit `0`.
 
 ## Demo (Screenshots)
 
