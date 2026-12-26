@@ -104,6 +104,10 @@ def check_environment(override_path=None):
         print(f"[!] ERROR: Wordlist file not found: {wordlist_path}")  # Shows the missing-file error
         sys.exit(1)  # Stops the script with an error code
 
+    if not os.path.isfile(wordlist_path):  # Rejects directories and other non-file paths
+        print(f"[!] ERROR: Wordlist path is not a file: {wordlist_path}")  # Shows the not-a-file error
+        sys.exit(1)  # Stops the script with an error code
+
     # --- Permissions ---
     if not os.access(wordlist_path, os.R_OK):  # Checks if the file can be read
         print(f"[!] ERROR: No read permission for: {wordlist_path}")  # Shows the permission error

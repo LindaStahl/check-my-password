@@ -56,6 +56,16 @@ class PasswordTests(unittest.TestCase):
         self.assertFalse(found)
         self.assertIn("2 lines checked", out.getvalue())
 
+    def test_wordlist_directory_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                with self.assertRaises(SystemExit) as raised:
+                    check_password.check_environment(override_path=directory)
+
+        self.assertEqual(raised.exception.code, 1)
+        self.assertIn("not a file", out.getvalue())
+
     def test_result_box(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
