@@ -12,7 +12,7 @@ Rules for all work in this repository.
 ## Coding rules
 
 - Follow PEP 8 and use a formatter such as black or ruff format.
-- Add type hints to public function signatures.
+- Add type hints to public function signatures where practical (encouraged, but not required).
 - Keep concise docstrings on modules and functions.
 - Use only the Python standard library unless a new dependency is explicitly approved.
 - Add unit tests for the password-checking logic.
