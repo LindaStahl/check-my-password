@@ -97,7 +97,11 @@ def check_environment(override_path=None):
     print(f"[*] Python version: {platform.python_version()}")  # Shows the current Python version
 
     # --- Path resolution: --wordlist flag > WORDLIST_PATH env var > default ---
-    wordlist_path = override_path or os.environ.get("WORDLIST_PATH", DEFAULT_WORDLIST_PATH)  # Picks the wordlist path
+    if override_path is not None:  # Distinguishes an explicit flag from no flag
+        wordlist_path = override_path  # Even an empty value must fail loudly
+    else:  # No flag was passed
+        wordlist_path = os.environ.get("WORDLIST_PATH", DEFAULT_WORDLIST_PATH)  # Uses env var or default
+    wordlist_path = os.path.expanduser(wordlist_path)  # Expands ~ passed literally by some shells
     print(f"[*] Wordlist path: {wordlist_path}")  # Shows which wordlist will be used
 
     if not os.path.exists(wordlist_path):  # Checks if the wordlist file exists
@@ -161,13 +165,13 @@ def is_password_leaked(password, wordlist_path):
         bool: True if the password is found in the wordlist.
     """
     try:  # Catches errors while opening or reading the file
-        with open(wordlist_path, "r", encoding="utf-8", errors="ignore") as f:  # Opens the wordlist as text
+        with open(wordlist_path, "r", encoding="utf-8-sig", errors="ignore") as f:  # Opens the wordlist as text, dropping any BOM
             lines_checked = 0  # Counts how many lines have been checked
             for line in f:  # Reads the file one line at a time
                 lines_checked += 1  # Updates the line count
                 if lines_checked % PROGRESS_INTERVAL == 0:  # Updates only now and then to stay fast
                     show_progress(lines_checked)
-                if line.strip() == password:  # Compares the cleaned line with the password
+                if line.rstrip("\r\n") == password:  # Keeps spaces that may be part of the password
                     clear_progress()  # Removes the progress line before the result
                     return True  # Stops and reports that the password is leaked
         clear_progress()  # Removes the progress line after the search finishes
