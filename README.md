@@ -90,7 +90,7 @@ $env:WORDLIST_PATH = "$env:USERPROFILE\Desktop\my-wordlist.txt"
 python .\check-password.py
 ```
 
-macOS / Linux:
+Linux:
 
 ```bash
 # Use the default path only if the wordlist is on your Desktop as realhuman_phill.txt
@@ -121,7 +121,7 @@ While scanning the wordlist, interactive terminals also show a running count of 
 | `--help` | `--version` |
 | --- | --- |
 | ![Help output](docs/screenshots/help.png) | ![Version output](docs/screenshots/version.png) |
-
+| `--wordlist` |
 ![Wordlist flag run](docs/screenshots/wordlist.png)
 
 With no flags, the script performs the interactive check described above.
