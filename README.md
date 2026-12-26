@@ -118,12 +118,24 @@ While scanning the wordlist, interactive terminals also show a running count of 
 | `--version` | Print `check-password.py 1.0.0` and exit; no wordlist needed. | `0` |
 | `--wordlist PATH` | Use `PATH` instead of `WORDLIST_PATH` or the default path. Takes highest precedence and is validated before reading. | `0` when the check completes; `1` if the file is missing, unreadable, or fails during reading. |
 
+| `--help` | `--version` |
+| --- | --- |
+| ![Help output](docs/screenshots/help.png) | ![Version output](docs/screenshots/version.png) |
+
+![Wordlist flag run](docs/screenshots/wordlist.png)
+
 With no flags, the script performs the interactive check described above.
 
 Non-zero (`1`) results also occur for an unsupported OS, Python older than 3.8, or an empty password. Leaked, weak, and secure results all print their message and exit `0`.
 
-## Demo (Screenshot / Recording)
+## Demo (Screenshots)
 
-![Demo](docs/demo.png)
+The screenshots below show runs with a dummy password and the local default wordlist path. Input is hidden and only the result is displayed.
 
-Replace the placeholder above with a screenshot or terminal recording that shows a run using a dummy password and a local wordlist.
+| Leaked password | Weak password |
+| --- | --- |
+| ![Leaked password result](docs/screenshots/leaked.png) | ![Weak password result](docs/screenshots/weak.png) |
+
+| Safe password | Empty password |
+| --- | --- |
+| ![Safe password result](docs/screenshots/safe.png) | ![Empty password error](docs/screenshots/no-password.png) |
