@@ -120,7 +120,16 @@ While scanning the wordlist, interactive terminals also show a running count of 
 
 With no flags, the script performs the interactive check described above.
 
-Non-zero (`1`) results also occur for an unsupported OS, Python older than 3.8, or an empty password. Leaked, weak, and secure results all print their message and exit `0`.
+## Output Format
+
+Each interactive run prints one banner with `check-password.py`, the tool version, and a one-line purpose before the environment check and password prompt. Status lines use a fixed prefix set: `[*]` for information, `[OK]` for success, `[!]` for warnings, and `[ERROR]` for errors. Sections and terminal paths use the same 60-character `-` divider, and output is wrapped to fit within 80 columns. `--version` prints only `check-password.py <version>` and exits without the banner or environment check.
+
+## Exit Codes
+
+| Exit code | Result | Terminal paths |
+| --- | --- | --- |
+| `0` | Success | `--help`, `--version`, leaked password, weak password, secure password |
+| `1` | Error | Unsupported OS, Python older than 3.8, missing wordlist, unreadable wordlist, wordlist read error, empty password |
 
 ## Demo (Screenshot / Recording)
 
