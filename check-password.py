@@ -16,7 +16,7 @@ Flags:
     -h, --help      Show usage information (built in automatically).
 
 Author:        Linda Stahl
-Last Update:   2026-12-20
+Last Update:   2026-12-27
 """
 
 import argparse  # Reads command-line options like --version and --wordlist
@@ -154,8 +154,7 @@ def clear_progress(stream=None):
 
 def is_password_leaked(password, wordlist_path):
     """
-    Checks whether the password appears in a known leaked password
-    wordlist, by comparing it line by line.
+    Checks whether the password appears in the wordlist file, by comparing it line by line.
 
     Args:
         password (str): the password to check.
@@ -197,7 +196,7 @@ def is_password_strong(password):
     long_enough = len(password) >= MIN_LENGTH  # Checks that the password is long enough
     has_letter = any(c.isalpha() for c in password)  # Checks that at least one character is a letter
     has_digit = any(c.isdigit() for c in password)  # Checks that at least one character is a digit
-    has_special = any(c in string.punctuation for c in password)  # Checks that at least one character is punctuation
+    has_special = any(c in string.punctuation for c in password)  # Checks that at least one character is a special character
 
     return long_enough and has_letter and has_digit and has_special  # True only if every rule passes
 
