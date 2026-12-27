@@ -23,42 +23,46 @@ It is built for privacy-minded users who want a quick, trustworthy local check w
 
 ```mermaid
 flowchart TD
-    A["Run python check-password.py"] --> B{"--help or --version passed?"}
-    B -- "yes" --> C["Print help/version"]
-    C --> Z0["Exit 0"]
-    B -- "no" --> D["Environment checks"]
-    D --> E{"OS is Windows, Linux, or Darwin?"}
-    E -- "no" --> X1["Unsupported OS message"]
+    A["Run python check-password.py"] --> B["Parse CLI arguments"]
+    B --> B1{"Valid arguments?"}
+    B1 -- "no (unknown flag or missing value)" --> X0["Usage error message"]
+    X0 --> Z2["Exit 2"]
+    B1 -- "yes" --> C{"--help or --version passed?"}
+    C -- "yes" --> D["Print help or version"]
+    D --> Z0["Exit 0"]
+    C -- "no" --> E["Environment checks"]
+    E --> F{"OS is Windows or Linux?"}
+    F -- "no" --> X1["Unsupported OS message"]
     X1 --> Z1["Exit 1"]
-    E -- "yes" --> F{"Python 3.8 or newer?"}
-    F -- "no" --> X2["Version requirement message"]
+    F -- "yes" --> G{"Python 3.8 or newer?"}
+    G -- "no" --> X2["Version requirement message"]
     X2 --> Z1
-    F -- "yes" --> G["Resolve wordlist: --wordlist, then WORDLIST_PATH, then default; expand ~"]
-    G --> H{"File exists?"}
-    H -- "no" --> X3["File not found error"]
-    H -- "yes" --> H2{"Is a regular file?"}
-    H2 -- "no" --> X6["Path is not a file error"]
-    H2 -- "yes" --> H3{"Readable?"}
-    H3 -- "no" --> X7["Permission error"]
+    G -- "yes" --> H["Resolve wordlist: --wordlist, then WORDLIST_PATH, then default; expand ~"]
+    H --> I{"File exists?"}
+    I -- "no" --> X3["File not found error"]
+    I -- "yes" --> J{"Is a regular file?"}
+    J -- "no" --> X6["Path is not a file error"]
+    J -- "yes" --> K{"Readable?"}
+    K -- "no" --> X7["Permission error"]
     X3 --> Z1
     X6 --> Z1
     X7 --> Z1
-    H3 -- "yes" --> I["Prompt with getpass, no echo"]
-    I --> J{"Empty password?"}
-    J -- "yes" --> X4["No password entered"]
+    K -- "yes" --> L["Prompt with getpass, no echo"]
+    L --> M{"Empty password?"}
+    M -- "yes" --> X4["No password entered"]
     X4 --> Z1
-    J -- "no" --> K["Scan wordlist line by line (exact match, ignore BOM/CRLF)"]
-    K --> L{"Wordlist read error?"}
-    L -- "yes" --> X5["Print read error"]
+    M -- "no" --> N["Scan wordlist line by line (exact match, ignore BOM/CRLF)"]
+    N --> O{"Wordlist read error?"}
+    O -- "yes" --> X5["Print read error"]
     X5 --> Z1
-    L -- "no" --> M{"Found in wordlist?"}
-    M -- "yes" --> N["Output: leaked, change it"]
-    N --> Z0
-    M -- "no" --> O{"Strength policy met?"}
-    O -- "no" --> P["Output: not strong enough"]
-    P --> Z0
-    O -- "yes" --> Q["Output: secure"]
+    O -- "no" --> P{"Found in wordlist?"}
+    P -- "yes" --> Q["Output: leaked, change it"]
     Q --> Z0
+    P -- "no" --> R{"Strength policy met?"}
+    R -- "no" --> S["Output: not strong enough"]
+    S --> Z0
+    R -- "yes" --> T["Output: secure"]
+    T --> Z0
 ```
 
 Error paths exit `1`, and invalid CLI usage (such as an unknown flag or a missing option value) exits `2`. Help, version, and all three completed result paths exit `0`.
@@ -68,7 +72,7 @@ Error paths exit `1`, and invalid CLI usage (such as an unknown flag or a missin
 ### Requirements
 
 - Python **3.8+** (standard library only; no `pip install` needed).
-- Windows, Linux, or macOS (`Darwin`).
+- Windows or Linux.
 - A plaintext leaked-password wordlist, one password per line, readable by the current user. The default path currently points to `~/Desktop/realhuman_phill.txt` (`%USERPROFILE%\Desktop\realhuman_phill.txt` on Windows).
 
 ### Installation
@@ -113,31 +117,34 @@ python3 check-password.py
 
 When prompted, enter only a dummy test value such as `Example!Passphrase123`; never enter a real password you still use. The prompt is `Write your password: ` and the text is hidden.
 
-In interactive terminals the result is color coded: green for safe, yellow for weak, and red for leaked. When output is redirected, `NO_COLOR` is set, or `TERM=dumb`, the result is shown as plain text without ANSI codes.
+In interactive terminals the boxed result is color coded: green for safe, yellow for weak, and red for leaked. When output is redirected, `NO_COLOR` is set, or `TERM=dumb`, the result is shown as plain text without ANSI codes.
 
-While scanning the wordlist, interactive terminals also show a running count of checked lines that updates every 100,000 lines, so long searches do not look frozen. Progress output is omitted when output is redirected. Entries are compared with exact, case-sensitive matching; a leading UTF-8 BOM and `CRLF`/`LF` line endings are ignored, while spaces are preserved.
+While scanning the wordlist, interactive terminals also show a running count of checked lines that updates every 100,000 lines, so long searches do not look frozen. Progress output is omitted when output is redirected. Entries are compared with exact, case-sensitive matching; the wordlist is read as UTF-8, a leading BOM and `CRLF`/`LF` line endings are ignored, and spaces are preserved.
 
 ## Flags & Options
+
+The wordlist path is chosen with this precedence: `--wordlist`, then the `WORDLIST_PATH` environment variable, then the default path `~/Desktop/realhuman_phill.txt`.
 
 | Option | Behavior | Exit code |
 | --- | --- | --- |
 | `-h`, `--help` | Show usage information and exit; no wordlist needed. | `0` |
 | `--version` | Print `check-password.py 1.0.0` and exit; no wordlist needed. | `0` |
-| `--wordlist PATH` | Use `PATH` instead of `WORDLIST_PATH` or the default path. Takes highest precedence and is resolved and validated before prompting; `~` is expanded, and an empty value fails instead of falling back. | `0` when the check completes; `1` if the path is empty, missing, not a regular file, unreadable, or fails during reading. |
-
-| `--help` | `--version` |
-| --- | --- |
-| ![Help output](docs/screenshots/help.png) | ![Version output](docs/screenshots/version.png) |
-| `--wordlist` |
-![Wordlist flag run](docs/screenshots/wordlist.png)
+| `--wordlist PATH` | Use `PATH` instead of `WORDLIST_PATH` or the default path. Takes highest precedence and is resolved, expanded (`~`), and validated before prompting; an empty value fails instead of falling back. | `0` when the check completes; `1` if the path is empty, missing, not a regular file, unreadable, or fails during reading. |
+| `WORDLIST_PATH` (environment variable) | Used when `--wordlist` is not passed; defaults to `~/Desktop/realhuman_phill.txt`. Resolved, expanded (`~`), and validated before prompting. | `0` when the check completes; `1` if the path is missing, not a regular file, unreadable, or fails during reading. |
 
 With no flags, the script performs the interactive check described above.
 
-Non-zero (`1`) results also occur for an unsupported OS, Python older than 3.8, an invalid wordlist path, or an empty password. Invalid CLI arguments exit `2`. Leaked, weak, and secure results all print their message and exit `0`.
+Unsupported operating systems, Python older than 3.8, invalid or unreadable wordlist paths, wordlist read errors, and empty passwords exit `1`. Invalid CLI usage (unknown flags or missing option values) exits `2`. Help, version, leaked, weak, and secure results exit `0`.
+
+### Flag output examples
+
+| `--help` | `--version` | `--wordlist` |
+| --- | --- | --- |
+| ![Help output](docs/screenshots/help.png) | ![Version output](docs/screenshots/version.png) | ![Wordlist flag run](docs/screenshots/wordlist.png) |
 
 ## Demo (Screenshots)
 
-The screenshots below show runs with a dummy password and the local default wordlist path. Input is hidden and only the result is displayed.
+The screenshots below show runs with a dummy password and the local default wordlist path. Input is hidden; completed checks end with a boxed result.
 
 | Leaked password | Weak password |
 | --- | --- |
