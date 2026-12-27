@@ -81,7 +81,7 @@ def check_environment(override_path=None):
 
     # --- OS ---
     system = platform.system()  # Gets the operating system name
-    if system in ("Windows", "Linux", "Darwin"):  # Checks if the OS is supported
+    if system in ("Windows", "Linux"):  # Checks if the OS is supported
         print(f"[*] OS detected: {system}")  # Shows the detected OS
     else:  # Runs when the OS is not supported
         print(f"[!] Unknown operating system: {system}")  # Shows the unknown OS
